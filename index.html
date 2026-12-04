@@ -10365,6 +10365,13 @@ Vf.createRoot(document.getElementById("root")).render(s.jsx(Nd,{
     const grid=root.querySelector('.game-grid');
     if(!grid)return;
     grid.querySelectorAll('.game-card[data-community-game-id]').forEach(card=>card.remove());
+    for(let i=GAMES.length-1;i>=0;i--){
+      if(GAMES[i].community){
+        byName.delete(norm(GAMES[i].name));
+        byId.delete(GAMES[i].id);
+        GAMES.splice(i,1);
+      }
+    }
     communityGames.clear();
     let index=GAMES.length+1;
     for(const row of (rows||[])){
@@ -10374,12 +10381,15 @@ Vf.createRoot(document.getElementById("root")).render(s.jsx(Nd,{
         communityId:row.id,
         community:true,
         name:String(row.title||'Untitled game'),
-        category:String(row.category||'arcade').toLowerCase(),
+        category:(['arcade','puzzle','card','strategy','action','casual'].includes(String(row.category||'').toLowerCase())?String(row.category).toLowerCase():'casual'),
         description:String(row.description||'Community-made PixelPort game'),
         index:index++,
         creatorName:String(row.creator_name||'PixelPort player')
       };
       communityGames.set(row.id,game);
+      GAMES.push(game);
+      byId.set(game.id,game);
+      byName.set(norm(game.name),game);
       const card=document.createElement('article');
       card.className='game-card';
       card.dataset.communityGameId=row.id;
