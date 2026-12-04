@@ -10,6 +10,8 @@
   let client = null;
   let user = null;
   let authSubscription = null;
+  let deepLinkHandled = false;
+  let activePlayRequest = 0;
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const MAX_FILE_SIZE = 2 * 1024 * 1024;
@@ -137,9 +139,12 @@
         <div class="pp-panel pp-hidden" id="pp-player">
           <div class="pp-top">
             <h2 id="pp-player-title">Game</h2>
-            <button id="pp-player-close" type="button">Close game</button>
+            <div class="pp-row" style="flex:0 0 auto">
+              <button id="pp-player-fullscreen" type="button">⛶ Fullscreen</button>
+              <button id="pp-player-close" type="button">Close game</button>
+            </div>
           </div>
-          <iframe id="pp-frame" title="Community game" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+          <iframe id="pp-frame" title="Community game" sandbox="allow-scripts allow-forms allow-pointer-lock" allow="fullscreen; autoplay; gamepad; pointer-lock" referrerpolicy="no-referrer"></iframe>
         </div>
 
         <p class="pp-muted">Community uploads are untrusted HTML and run in an isolated sandbox. Only upload games you have permission to share. Never upload passwords, keys, or private information.</p>
@@ -154,8 +159,20 @@
     $("#pp-close", app).addEventListener("click", () => app.classList.remove("open"));
     $("#pp-refresh", app).addEventListener("click", loadGames);
     $("#pp-player-close", app).addEventListener("click", () => {
-      $("#pp-frame", app).src = "about:blank";
+      activePlayRequest++;
+      const frame = $("#pp-frame", app);
+      frame.srcdoc = "";
+      frame.src = "about:blank";
       $("#pp-player", app).classList.add("pp-hidden");
+    });
+    $("#pp-player-fullscreen", app).addEventListener("click", async () => {
+      const frame = $("#pp-frame", app);
+      try {
+        if (frame.requestFullscreen) await frame.requestFullscreen();
+        else status("Fullscreen is not supported by this browser.", true);
+      } catch (error) {
+        status(error?.message || "Could not enter fullscreen.", true);
+      }
     });
     $("#pp-signin", app).addEventListener("click", signIn);
     $("#pp-signup", app).addEventListener("click", signUp);
@@ -267,6 +284,7 @@
       box.replaceChildren();
       if (!data?.length) {
         box.innerHTML = '<div class="pp-panel">No community games yet. Be the first to publish one!</div>';
+        await maybeOpenSharedGame([]);
         return;
       }
 
@@ -291,6 +309,12 @@
         play.addEventListener("click", () => playGame(game));
         actions.append(play);
 
+        const share = document.createElement("button");
+        share.type = "button";
+        share.textContent = "↗ Share";
+        share.addEventListener("click", () => shareGame(game));
+        actions.append(share);
+
         if (user && user.id === game.creator_id) {
           const remove = document.createElement("button");
           remove.type = "button";
@@ -302,22 +326,99 @@
         card.append(title, description, meta, actions);
         box.append(card);
       }
+      await maybeOpenSharedGame(data);
     } catch (error) {
       box.innerHTML = '<div class="pp-panel">The community gallery could not load. Check your connection and refresh.</div>';
       status(error?.message || "Unable to load community games.", true);
     }
   }
 
-  function playGame(game) {
-    const { data, error } = client.storage.from("pixelport-games").getPublicUrl(game.storage_path);
-    if (error || !data?.publicUrl) {
-      status(error?.message || "Could not create a game link.", true);
+  function escapeAttribute(value) {
+    return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  }
+
+  async function maybeOpenSharedGame(games) {
+    const sharedId = new URLSearchParams(window.location.search).get("communityGame");
+    if (!sharedId || deepLinkHandled) return;
+    deepLinkHandled = true;
+
+    let game = games.find(item => item.id === sharedId);
+    if (!game) {
+      const { data, error } = await client
+        .from("community_games")
+        .select("id,creator_id,creator_name,title,description,category,storage_path,file_size,created_at")
+        .eq("id", sharedId)
+        .maybeSingle();
+      if (error) throw error;
+      game = data;
+    }
+
+    if (!game) {
+      status("This shared game is unavailable or has been removed.", true);
       return;
     }
+
+    $("#pp-community").classList.add("open");
+    await playGame(game);
+  }
+
+  async function playGame(game) {
+    const frame = $("#pp-frame");
+    const player = $("#pp-player");
+    const requestId = ++activePlayRequest;
+    const { data, error } = client.storage.from("pixelport-games").getPublicUrl(game.storage_path);
+    if (error || !data?.publicUrl) {
+      status(error?.message || "Could not create a public game link.", true);
+      return;
+    }
+
+    player.classList.remove("pp-hidden");
     $("#pp-player-title").textContent = game.title;
-    $("#pp-frame").src = data.publicUrl;
-    $("#pp-player").classList.remove("pp-hidden");
-    $("#pp-player").scrollIntoView({ behavior: "smooth", block: "start" });
+    frame.srcdoc = "<!doctype html><html><body style='font:16px system-ui;padding:24px'>Loading game…</body></html>";
+    player.scrollIntoView({ behavior: "smooth", block: "start" });
+    status("Loading " + game.title + "…");
+
+    try {
+      // Fetch and assign srcdoc so the browser parses the object as HTML even
+      // if the storage response has an incorrect text/plain content-type.
+      const response = await fetch(data.publicUrl, { cache: "no-store" });
+      if (!response.ok) throw new Error("The public game file could not be downloaded (HTTP " + response.status + ").");
+      const source = await response.text();
+      if (!source.trim()) throw new Error("This game file is empty.");
+      if (!/<(?:!doctype|html|head|body|canvas|script|style|main|div|section|svg|button)\b/i.test(source)) {
+        throw new Error("This file does not look like a playable HTML page. Upload a complete .html game containing HTML markup, not a plain text code listing.");
+      }
+
+      const baseTag = "<base href='" + escapeAttribute(data.publicUrl) + "'>";
+      let documentHtml = source;
+      if (/<head\b[^>]*>/i.test(documentHtml)) {
+        documentHtml = documentHtml.replace(/<head\b[^>]*>/i, match => match + baseTag);
+      } else if (/<html\b[^>]*>/i.test(documentHtml)) {
+        documentHtml = documentHtml.replace(/<html\b[^>]*>/i, match => match + "<head><meta charset='utf-8'>" + baseTag + "</head>");
+      } else {
+        documentHtml = "<!doctype html><html><head><meta charset='utf-8'>" + baseTag + "</head><body>" + documentHtml + "</body></html>";
+      }
+
+      if (requestId !== activePlayRequest) return;
+      frame.srcdoc = documentHtml;
+      status("Now playing: " + game.title + ". This game is publicly available from the community gallery.");
+    } catch (error) {
+      if (requestId !== activePlayRequest) return;
+      frame.srcdoc = "";
+      status(error?.message || "Could not load this game. Please try again.", true);
+    }
+  }
+
+  async function shareGame(game) {
+    const link = new URL(window.location.href);
+    link.searchParams.set("communityGame", game.id);
+    link.hash = "community";
+    try {
+      await navigator.clipboard.writeText(link.href);
+      status("Public game link copied. Anyone with the link can open this game in PixelPort.");
+    } catch (_) {
+      window.prompt("Copy this public game link:", link.href);
+    }
   }
 
   async function upload() {
@@ -332,6 +433,11 @@
     if (!file) return status("Choose an HTML file to upload.", true);
     if (!file.name.toLowerCase().endsWith(".html")) return status("Choose a file ending in .html.", true);
     if (file.size < 1 || file.size > MAX_FILE_SIZE) return status("The HTML file must be between 1 byte and 2 MB.", true);
+
+    const htmlSource = await file.text();
+    if (!/<(?:!doctype|html|head|body|canvas|script|style|main|div|section|svg|button)\b/i.test(htmlSource)) {
+      return status("That file does not look like a complete HTML game. Upload an .html page with HTML markup and its game code inside it.", true);
+    }
 
     const button = $("#pp-upload");
     setBusy(button, true, "Uploading…");
@@ -406,6 +512,9 @@
 
   function start() {
     makeInterface();
+    if (new URLSearchParams(window.location.search).has("communityGame")) {
+      $("#pp-community").classList.add("open");
+    }
 
     if (!hasSdk || !hasConfig) {
       const message = !hasSdk
