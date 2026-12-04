@@ -10312,6 +10312,7 @@ Vf.createRoot(document.getElementById("root")).render(s.jsx(Nd,{
 
   const byId = new Map(GAMES.map(g=>[g.id,g]));
   const byName = new Map(GAMES.map(g=>[g.name.toLowerCase(),g]));
+  const communityGames = new Map();
   const STORAGE = {
     favourites:'retroArcade.v3.favourites',
     recent:'retroArcade.v3.recent',
@@ -10353,9 +10354,44 @@ Vf.createRoot(document.getElementById("root")).render(s.jsx(Nd,{
   }
   function norm(v){return String(v??'').trim().toLowerCase();}
   function gameForCard(card){
+    const communityId=card.dataset.communityGameId;
+    if(communityId)return communityGames.get(communityId)||null;
     const title=card.querySelector('.card-title');
     if(!title)return null;
     return byName.get(norm(title.textContent)) || null;
+  }
+
+  function renderCommunityGames(rows){
+    const grid=root.querySelector('.game-grid');
+    if(!grid)return;
+    grid.querySelectorAll('.game-card[data-community-game-id]').forEach(card=>card.remove());
+    communityGames.clear();
+    let index=GAMES.length+1;
+    for(const row of (rows||[])){
+      if(!row.show_in_arcade)continue;
+      const game={
+        id:'community-'+row.id,
+        communityId:row.id,
+        community:true,
+        name:String(row.title||'Untitled game'),
+        category:String(row.category||'arcade').toLowerCase(),
+        description:String(row.description||'Community-made PixelPort game'),
+        index:index++,
+        creatorName:String(row.creator_name||'PixelPort player')
+      };
+      communityGames.set(row.id,game);
+      const card=document.createElement('article');
+      card.className='game-card';
+      card.dataset.communityGameId=row.id;
+      card.innerHTML='<span class="cat-tag"></span><div class="card-icon">🌐</div><div class="card-title"></div><div class="card-desc"></div>';
+      card.querySelector('.cat-tag').textContent=game.category.toUpperCase();
+      card.querySelector('.card-title').textContent=game.name;
+      card.querySelector('.card-desc').textContent=game.description;
+      card.setAttribute('aria-label','Play community game '+game.name);
+      grid.append(card);
+      decorateCard(card);
+    }
+    applyFilters();
   }
   function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));}
   function line(c,x1,y1,x2,y2,color,width=1){c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();}
@@ -10813,6 +10849,15 @@ Vf.createRoot(document.getElementById("root")).render(s.jsx(Nd,{
 
   installCanvasSkin();
   root.addEventListener('click',recordLaunch,true);
+  root.addEventListener('click',event=>{
+    const card=event.target.closest('.game-card[data-community-game-id]');
+    if(!card)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const game=communityGames.get(card.dataset.communityGameId);
+    if(game&&window.PixelPortCommunityPlay)window.PixelPortCommunityPlay(game.communityId);
+  },true);
+  window.addEventListener('pixelport:community-games',event=>renderCommunityGames(event.detail?.games||[]));
   root.addEventListener('click',event=>{if(event.target.closest('.arcade-categories .cat-btn'))setTimeout(applyFilters,0);});
   document.addEventListener('keydown',event=>{
     const target=event.target,editing=target&&(target.matches('input,textarea,select')||target.isContentEditable);
