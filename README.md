@@ -44,7 +44,7 @@ For local testing, you can also add `http://localhost:8000/**` to Redirect URLs.
 1. Create a new GitHub repository (or use the repository you want for PixelPort).
 2. Upload **all files and folders** from this project. Keep `index.html`, `community.js`, `community.css`, `supabase-config.js`, and `supabase-setup.sql` together at the repository root. Keep the `.github/workflows/pages.yml` workflow in its folder.
 3. Commit the files to the `main` branch.
-4. In the repository, open **Settings → Pages** and choose **GitHub Actions** as the build/deployment source.
+4. The included GitHub Actions workflow attempts to enable Pages automatically. If GitHub blocks automatic enablement, open **Settings → Pages** and choose **GitHub Actions** as the build/deployment source.
 5. Open the **Actions** tab. The “Deploy PixelPort to GitHub Pages” workflow should run. When it succeeds, GitHub displays the site URL.
 6. Add that exact published URL to Supabase Auth's Site URL and Redirect URLs.
 
