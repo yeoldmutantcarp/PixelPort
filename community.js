@@ -362,27 +362,75 @@
     await playGame(game);
   }
 
-  function playGame(game) {
+  async function playGame(game) {
     const frame = $("#pp-frame");
     const player = $("#pp-player");
-    const { data, error } = client.storage.from("pixelport-games").getPublicUrl(game.storage_path);
-    if (error || !data?.publicUrl) {
-      status(error?.message || "Could not create a public game link.", true);
+    const requestId = ++activePlayRequest;
+    const { data: publicData, error: publicError } = client.storage
+      .from("pixelport-games")
+      .getPublicUrl(game.storage_path);
+
+    if (publicError || !publicData?.publicUrl) {
+      status(publicError?.message || "Could not find the public game file.", true);
       return;
     }
 
-    const playUrl = new URL("https://yltaqocbbytoonjainwx.supabase.co/functions/v1/play-community-game");
-    playUrl.searchParams.set("path", game.storage_path);
-    activePlayRequest++;
-    $("#pp-player-title").textContent = game.title;
-    frame.src = playUrl.href;
     player.classList.remove("pp-hidden");
+    $("#pp-player-title").textContent = game.title;
+    frame.src = "about:blank";
+    frame.srcdoc = "<!doctype html><html><body style='font:16px system-ui;padding:24px'>Loading game…</body></html>";
     player.scrollIntoView({ behavior: "smooth", block: "start" });
-    status("Opening " + game.title + "…");
-    frame.onload = () => {
-      status("Now playing: " + game.title + ". The public game page is being served as HTML.");
-    };
-    frame.onerror = () => status("This game could not be loaded. Check that its upload is a complete HTML game.", true);
+    status("Downloading " + game.title + "…");
+
+    try {
+      // Supabase intentionally serves HTML Storage objects as text/plain.
+      // Download the raw bytes, then let the browser parse them using srcdoc.
+      const { data: fileBlob, error: downloadError } = await client.storage
+        .from("pixelport-games")
+        .download(game.storage_path);
+      if (downloadError) throw downloadError;
+      if (!fileBlob) throw new Error("The game file was empty or could not be downloaded.");
+
+      let source = await fileBlob.text();
+      source = source.replace(/^\uFEFF/, "").trim();
+
+      // People sometimes save a copied HTML code block including Markdown fences.
+      source = source.replace(/^\s*`{3}(?:html)?\s*/i, "").replace(/\s*`{3}\s*$/, "").trim();
+
+      // Some editors save HTML source as escaped text. Decode only when the
+      // document's opening tags are visibly HTML-escaped.
+      if (/&lt;\s*(?:!doctype|html)\b/i.test(source)) {
+        source = source
+          .replace(/&lt;/gi, "<")
+          .replace(/&gt;/gi, ">")
+          .replace(/&quot;/gi, '"')
+          .replace(/&#39;|&apos;/gi, "'");
+      }
+
+      if (!source) throw new Error("This game file is empty.");
+      if (!/<(?:!doctype\s+html|html|head|body|canvas|script|style|main|div|section|svg|button)\b/i.test(source)) {
+        throw new Error("This upload is not a playable HTML page. Please upload the actual .html file, not a JavaScript snippet or a screenshot of code.");
+      }
+
+      const folderUrl = new URL("./", publicData.publicUrl).href;
+      const baseTag = '<base href="' + escapeAttribute(folderUrl) + '">';
+      let documentHtml = source;
+      if (/<head\b[^>]*>/i.test(documentHtml)) {
+        documentHtml = documentHtml.replace(/<head\b[^>]*>/i, match => match + '<meta charset="utf-8">' + baseTag);
+      } else if (/<html\b[^>]*>/i.test(documentHtml)) {
+        documentHtml = documentHtml.replace(/<html\b[^>]*>/i, match => match + '<head><meta charset="utf-8">' + baseTag + '</head>');
+      } else {
+        documentHtml = '<!doctype html><html><head><meta charset="utf-8">' + baseTag + '</head><body>' + documentHtml + '</body></html>';
+      }
+
+      if (requestId !== activePlayRequest) return;
+      frame.srcdoc = documentHtml;
+      status("Playing " + game.title + ". The uploaded HTML is now running inside the game player.");
+    } catch (error) {
+      if (requestId !== activePlayRequest) return;
+      frame.srcdoc = "";
+      status(error?.message || "Could not load this game. Please try again.", true);
+    }
   }
 
   async function shareGame(game) {
