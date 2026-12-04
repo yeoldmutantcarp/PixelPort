@@ -128,6 +128,7 @@
           <label>HTML file
             <input id="pp-file" type="file" accept=".html,text/html">
           </label>
+          <label class="pp-catalogue-choice"><input id="pp-show-in-arcade" type="checkbox" checked> Also show this game in the main PixelPort arcade and make it searchable</label>
           <button class="primary" id="pp-upload" type="button">Upload and publish</button>
         </div>
 
@@ -276,12 +277,13 @@
     try {
       const { data, error } = await client
         .from("community_games")
-        .select("id,creator_id,creator_name,title,description,category,storage_path,file_size,created_at")
+        .select("id,creator_id,creator_name,title,description,category,storage_path,file_size,created_at,show_in_arcade")
         .order("created_at", { ascending: false })
         .limit(100);
       if (error) throw error;
 
       box.replaceChildren();
+      window.dispatchEvent(new CustomEvent("pixelport:community-games", { detail: { games: data || [] } }));
       if (!data?.length) {
         box.innerHTML = '<div class="pp-panel">No community games yet. Be the first to publish one!</div>';
         await maybeOpenSharedGame([]);
@@ -346,7 +348,7 @@
     if (!game) {
       const { data, error } = await client
         .from("community_games")
-        .select("id,creator_id,creator_name,title,description,category,storage_path,file_size,created_at")
+        .select("id,creator_id,creator_name,title,description,category,storage_path,file_size,created_at,show_in_arcade")
         .eq("id", sharedId)
         .maybeSingle();
       if (error) throw error;
@@ -452,6 +454,7 @@
     const title = $("#pp-title").value.trim();
     const description = $("#pp-description").value.trim();
     const category = $("#pp-category").value;
+    const showInArcade = $("#pp-show-in-arcade")?.checked !== false;
 
     if (title.length < 2 || title.length > 60) return status("Game titles must be between 2 and 60 characters.", true);
     if (!file) return status("Choose an HTML file to upload.", true);
@@ -484,14 +487,16 @@
         description,
         category,
         storage_path: path,
-        file_size: file.size
+        file_size: file.size,
+        show_in_arcade: showInArcade
       });
       if (insertError) throw insertError;
 
       $("#pp-title").value = "";
       $("#pp-description").value = "";
       $("#pp-file").value = "";
-      status("Published! Your game is now visible in the community.");
+      if ($("#pp-show-in-arcade")) $("#pp-show-in-arcade").checked = true;
+      status(showInArcade ? "Published to the Community Arcade and main searchable catalogue!" : "Published to the Community Arcade. It is not listed in the main catalogue.");
       await loadGames();
     } catch (error) {
       if (uploaded) {
