@@ -1,6 +1,6 @@
 # PixelPort Arcade + Community
 
-PixelPort is a static HTML5 arcade published from the GitHub Pages workflow. The community feature uses **Supabase** for email/password accounts, game metadata, and HTML file storage.
+PixelPort is a static HTML5 arcade designed to be published on GitHub Pages. The community feature uses **Supabase** for email/password accounts, game metadata, and HTML file storage.
 
 > GitHub Pages serves static files only. Supabase is the hosted backend for accounts and uploads. The repository does not contain a private server key.
 
