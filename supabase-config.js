@@ -1,0 +1,4 @@
+window.PIXELPORT_SUPABASE_CONFIG = {
+  url: "https://YOUR-PROJECT.supabase.co",
+  anonKey: "YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY"
+};
