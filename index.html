@@ -10384,7 +10384,8 @@ Vf.createRoot(document.getElementById("root")).render(s.jsx(Nd,{
         category:(['arcade','puzzle','card','strategy','action','casual'].includes(String(row.category||'').toLowerCase())?String(row.category).toLowerCase():'casual'),
         description:String(row.description||'Community-made PixelPort game'),
         index:index++,
-        creatorName:String(row.creator_name||'PixelPort player')
+        creatorName:String(row.creator_name||'PixelPort player'),
+        coverImageUrl:String(row.cover_image_url||'')
       };
       communityGames.set(row.id,game);
       GAMES.push(game);
@@ -10651,10 +10652,20 @@ Vf.createRoot(document.getElementById("root")).render(s.jsx(Nd,{
     card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label',`Play ${game.name}`);
     if(!card.querySelector('.ra-card-art')){
       const art=document.createElement('div');art.className='ra-card-art';
-      const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');drawCover(canvas,game);
+      let coverVisual;
+      if(game.coverImageUrl){
+        coverVisual=document.createElement('img');
+        coverVisual.className='ra-card-cover-image';
+        coverVisual.src=game.coverImageUrl;
+        coverVisual.alt='';
+        coverVisual.loading='lazy';
+        coverVisual.onerror=()=>{const fallback=document.createElement('canvas');fallback.setAttribute('aria-hidden','true');drawCover(fallback,game);coverVisual.replaceWith(fallback);};
+      }else{
+        coverVisual=document.createElement('canvas');coverVisual.setAttribute('aria-hidden','true');drawCover(coverVisual,game);
+      }
       const top=document.createElement('div');top.className='ra-art-meta';top.innerHTML=`<span>PLAYER 01</span><span>NO. ${String(game.index).padStart(2,'0')}</span>`;
       const bottom=document.createElement('div');bottom.className='ra-art-bottom';bottom.textContent=game.category.toUpperCase();
-      art.append(canvas,top,bottom);card.insertBefore(art,card.firstChild);
+      art.append(coverVisual,top,bottom);card.insertBefore(art,card.firstChild);
     }
     let favourite=card.querySelector('.ra-favourite');
     if(!favourite){favourite=document.createElement('button');favourite.type='button';favourite.className='ra-favourite';favourite.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleFavourite(game.id);beep('favourite');});card.appendChild(favourite);}
@@ -10918,9 +10929,9 @@ Vf.createRoot(document.getElementById("root")).render(s.jsx(Nd,{
 })();
 
 </script>
-  <link rel="stylesheet" href="./community.css?v=20261204-03">
+  <link rel="stylesheet" href="./community.css?v=20261204-04">
   <script src="./supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./community.js?v=20261204-03"></script>
+  <script src="./community.js?v=20261204-04"></script>
 </body>
 </html>
