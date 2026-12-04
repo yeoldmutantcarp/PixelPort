@@ -12,9 +12,12 @@
   let authSubscription = null;
   let deepLinkHandled = false;
   let activePlayRequest = 0;
+  let editingGame = null;
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const MAX_FILE_SIZE = 2 * 1024 * 1024;
+  const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
+  const IMAGE_TYPES = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[char]));
@@ -128,8 +131,45 @@
           <label>HTML file
             <input id="pp-file" type="file" accept=".html,text/html">
           </label>
+          <label>Cover image <span class="pp-muted">(optional · PNG, JPG or WebP · max 2 MB)</span>
+            <input id="pp-cover-file" type="file" accept="image/png,image/jpeg,image/webp">
+          </label>
           <label class="pp-catalogue-choice"><input id="pp-show-in-arcade" type="checkbox" checked> Also show this game in the main PixelPort arcade and make it searchable</label>
           <button class="primary" id="pp-upload" type="button">Upload and publish</button>
+        </div>
+
+        <div class="pp-panel pp-hidden" id="pp-edit-panel">
+          <div class="pp-edit-heading">
+            <div><div class="pp-muted">CREATOR TOOLS</div><h2>Edit published project</h2></div>
+            <span class="pp-edit-chip">YOUR PROJECT</span>
+          </div>
+          <div class="pp-row">
+            <label>Game title
+              <input id="pp-edit-title" maxlength="60" placeholder="Game title">
+            </label>
+            <label>Category
+              <select id="pp-edit-category">
+                <option value="arcade">Arcade</option><option value="action">Action</option>
+                <option value="puzzle">Puzzle</option><option value="strategy">Strategy</option>
+                <option value="casual">Casual</option><option value="other">Other</option>
+              </select>
+            </label>
+          </div>
+          <label>Description
+            <textarea id="pp-edit-description" maxlength="280" placeholder="Tell players about your game"></textarea>
+          </label>
+          <label>Replace HTML game file <span class="pp-muted">(optional · leave blank to keep the current game)</span>
+            <input id="pp-edit-file" type="file" accept=".html,text/html">
+          </label>
+          <label>Replace cover image <span class="pp-muted">(optional · leave blank to keep current cover)</span>
+            <input id="pp-edit-cover" type="file" accept="image/png,image/jpeg,image/webp">
+          </label>
+          <label class="pp-inline-check"><input id="pp-remove-cover" type="checkbox"> Remove the current cover image</label>
+          <label class="pp-catalogue-choice"><input id="pp-edit-show-in-arcade" type="checkbox"> Also show this project in the main PixelPort arcade and search</label>
+          <div class="pp-row pp-edit-actions">
+            <button class="primary" id="pp-save-edit" type="button">Save changes</button>
+            <button id="pp-cancel-edit" type="button">Cancel</button>
+          </div>
         </div>
 
         <h2>Published games</h2>
@@ -179,6 +219,8 @@
     $("#pp-signup", app).addEventListener("click", signUp);
     $("#pp-signout", app).addEventListener("click", signOut);
     $("#pp-upload", app).addEventListener("click", upload);
+    $("#pp-save-edit", app).addEventListener("click", saveGameEdits);
+    $("#pp-cancel-edit", app).addEventListener("click", closeGameEditor);
 
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && app.classList.contains("open")) {
@@ -269,6 +311,30 @@
     }
   }
 
+  function coverPublicUrl(path) {
+    if (!path || !client) return "";
+    const { data } = client.storage.from("pixelport-games").getPublicUrl(path);
+    return data?.publicUrl || "";
+  }
+
+  function imageFileExtension(file) {
+    if (!file) return "";
+    return IMAGE_TYPES[file.type] || "";
+  }
+
+  function validCoverFile(file) {
+    if (!file) return true;
+    if (!imageFileExtension(file)) {
+      status("Cover images must be PNG, JPG or WebP.", true);
+      return false;
+    }
+    if (file.size < 1 || file.size > MAX_IMAGE_SIZE) {
+      status("Cover images must be between 1 byte and 2 MB.", true);
+      return false;
+    }
+    return true;
+  }
+
   async function loadGames() {
     const box = $("#pp-games");
     if (!box || !client) return;
@@ -277,33 +343,56 @@
     try {
       const { data, error } = await client
         .from("community_games")
-        .select("id,creator_id,creator_name,title,description,category,storage_path,file_size,created_at,show_in_arcade")
+        .select("id,creator_id,creator_name,title,description,category,storage_path,file_size,created_at,show_in_arcade,cover_image_path")
         .order("created_at", { ascending: false })
         .limit(100);
       if (error) throw error;
 
+      const gamesWithCovers = (data || []).map(game => ({
+        ...game,
+        cover_image_url: coverPublicUrl(game.cover_image_path)
+      }));
       box.replaceChildren();
-      window.dispatchEvent(new CustomEvent("pixelport:community-games", { detail: { games: data || [] } }));
+      window.dispatchEvent(new CustomEvent("pixelport:community-games", { detail: { games: gamesWithCovers } }));
       if (!data?.length) {
         box.innerHTML = '<div class="pp-panel">No community games yet. Be the first to publish one!</div>';
         await maybeOpenSharedGame([]);
         return;
       }
 
-      for (const game of data) {
+      for (const game of gamesWithCovers) {
         const card = document.createElement("article");
-        card.className = "pp-game";
+        card.className = "pp-game pp-project-card";
 
+        const cover = document.createElement("div");
+        cover.className = "pp-project-cover";
+        if (game.cover_image_url) {
+          const image = document.createElement("img");
+          image.src = game.cover_image_url;
+          image.alt = "";
+          image.loading = "lazy";
+          image.onerror = () => { image.remove(); cover.classList.add("pp-cover-placeholder"); };
+          cover.append(image);
+        } else {
+          cover.classList.add("pp-cover-placeholder");
+        }
+        const coverTag = document.createElement("span");
+        coverTag.className = "pp-project-cover-tag";
+        coverTag.textContent = String(game.category || "GAME").toUpperCase();
+        cover.append(coverTag);
+
+        const content = document.createElement("div");
+        content.className = "pp-project-content";
         const title = document.createElement("h3");
         title.textContent = game.title;
         const description = document.createElement("p");
         description.textContent = game.description || "No description provided.";
         const meta = document.createElement("div");
-        meta.className = "pp-muted";
-        meta.textContent = `${game.category || "game"} · by ${game.creator_name || "Player"} · ${new Date(game.created_at).toLocaleDateString()}`;
+        meta.className = "pp-project-meta";
+        meta.textContent = `BY ${game.creator_name || "PLAYER"} · ${new Date(game.created_at).toLocaleDateString()}`;
 
         const actions = document.createElement("div");
-        actions.className = "pp-row";
+        actions.className = "pp-project-actions";
         const play = document.createElement("button");
         play.className = "primary";
         play.type = "button";
@@ -318,6 +407,12 @@
         actions.append(share);
 
         if (user && user.id === game.creator_id) {
+          const edit = document.createElement("button");
+          edit.type = "button";
+          edit.textContent = "✎ Edit";
+          edit.addEventListener("click", () => startGameEditor(game));
+          actions.append(edit);
+
           const remove = document.createElement("button");
           remove.type = "button";
           remove.textContent = "Delete";
@@ -325,7 +420,8 @@
           actions.append(remove);
         }
 
-        card.append(title, description, meta, actions);
+        content.append(title, description, meta, actions);
+        card.append(cover, content);
         box.append(card);
       }
       await maybeOpenSharedGame(data);
@@ -348,7 +444,7 @@
     if (!game) {
       const { data, error } = await client
         .from("community_games")
-        .select("id,creator_id,creator_name,title,description,category,storage_path,file_size,created_at,show_in_arcade")
+        .select("id,creator_id,creator_name,title,description,category,storage_path,file_size,created_at,show_in_arcade,cover_image_path")
         .eq("id", sharedId)
         .maybeSingle();
       if (error) throw error;
@@ -451,6 +547,7 @@
     if (!user) return status("Sign in before publishing a game.", true);
 
     const file = $("#pp-file").files[0];
+    const coverFile = $("#pp-cover-file").files[0] || null;
     const title = $("#pp-title").value.trim();
     const description = $("#pp-description").value.trim();
     const category = $("#pp-category").value;
@@ -460,6 +557,7 @@
     if (!file) return status("Choose an HTML file to upload.", true);
     if (!file.name.toLowerCase().endsWith(".html")) return status("Choose a file ending in .html.", true);
     if (file.size < 1 || file.size > MAX_FILE_SIZE) return status("The HTML file must be between 1 byte and 2 MB.", true);
+    if (!validCoverFile(coverFile)) return;
 
     const htmlSource = await file.text();
     if (!/<(?:!doctype|html|head|body|canvas|script|style|main|div|section|svg|button)\b/i.test(htmlSource)) {
@@ -471,14 +569,24 @@
     status("Uploading your game…");
 
     const path = user.id + "/" + crypto.randomUUID() + ".html";
-    let uploaded = false;
+    const coverPath = coverFile
+      ? user.id + "/covers/" + crypto.randomUUID() + "." + imageFileExtension(coverFile)
+      : null;
+    const uploadedPaths = [];
 
     try {
       const { error: uploadError } = await client.storage
         .from("pixelport-games")
         .upload(path, file, { contentType: "text/html", upsert: false });
       if (uploadError) throw uploadError;
-      uploaded = true;
+      uploadedPaths.push(path);
+
+      if (coverFile) {
+        const { error: coverError } = await client.storage.from("pixelport-games")
+          .upload(coverPath, coverFile, { contentType: coverFile.type, cacheControl: "3600", upsert: false });
+        if (coverError) throw coverError;
+        uploadedPaths.push(coverPath);
+      }
 
       const { error: insertError } = await client.from("community_games").insert({
         creator_id: user.id,
@@ -488,25 +596,133 @@
         category,
         storage_path: path,
         file_size: file.size,
-        show_in_arcade: showInArcade
+        show_in_arcade: showInArcade,
+        cover_image_path: coverPath
       });
       if (insertError) throw insertError;
 
       $("#pp-title").value = "";
       $("#pp-description").value = "";
       $("#pp-file").value = "";
+      $("#pp-cover-file").value = "";
       if ($("#pp-show-in-arcade")) $("#pp-show-in-arcade").checked = true;
       status(showInArcade ? "Published to the Community Arcade and main searchable catalogue!" : "Published to the Community Arcade. It is not listed in the main catalogue.");
       await loadGames();
     } catch (error) {
-      if (uploaded) {
-        const { error: cleanupError } = await client.storage.from("pixelport-games").remove([path]);
+      if (uploadedPaths.length) {
+        const { error: cleanupError } = await client.storage.from("pixelport-games").remove(uploadedPaths);
         if (cleanupError) {
-          status("The game record failed and the uploaded file could not be cleaned up: " + (cleanupError.message || "storage error"), true);
+          status("The upload failed and some uploaded files could not be cleaned up: " + (cleanupError.message || "storage error"), true);
           return;
         }
       }
       status(error?.message || "Upload failed. Please try again.", true);
+    } finally {
+      setBusy(button, false);
+    }
+  }
+
+  function startGameEditor(game) {
+    if (!user || user.id !== game.creator_id) return;
+    editingGame = game;
+    $("#pp-edit-title").value = game.title || "";
+    $("#pp-edit-description").value = game.description || "";
+    $("#pp-edit-category").value = game.category || "arcade";
+    $("#pp-edit-file").value = "";
+    $("#pp-edit-cover").value = "";
+    $("#pp-remove-cover").checked = false;
+    $("#pp-edit-show-in-arcade").checked = !!game.show_in_arcade;
+    $("#pp-edit-panel").classList.remove("pp-hidden");
+    $("#pp-edit-panel").scrollIntoView({ behavior: "smooth", block: "center" });
+    status("Editing " + game.title + ". Your changes are private until you save.");
+  }
+
+  function closeGameEditor() {
+    editingGame = null;
+    $("#pp-edit-panel").classList.add("pp-hidden");
+    $("#pp-edit-file").value = "";
+    $("#pp-edit-cover").value = "";
+    $("#pp-remove-cover").checked = false;
+  }
+
+  async function saveGameEdits() {
+    if (!user || !editingGame || user.id !== editingGame.creator_id) {
+      return status("You can only edit projects published by your account.", true);
+    }
+    const game = editingGame;
+    const title = $("#pp-edit-title").value.trim();
+    const description = $("#pp-edit-description").value.trim();
+    const category = $("#pp-edit-category").value;
+    const replacementHtml = $("#pp-edit-file").files[0] || null;
+    const replacementCover = $("#pp-edit-cover").files[0] || null;
+    const removeCover = $("#pp-remove-cover").checked;
+    const showInArcade = $("#pp-edit-show-in-arcade").checked;
+
+    if (title.length < 2 || title.length > 60) return status("Game titles must be between 2 and 60 characters.", true);
+    if (replacementHtml) {
+      if (!replacementHtml.name.toLowerCase().endsWith(".html")) return status("The replacement game must be an .html file.", true);
+      if (replacementHtml.size < 1 || replacementHtml.size > MAX_FILE_SIZE) return status("The replacement HTML file must be between 1 byte and 2 MB.", true);
+      const htmlSource = await replacementHtml.text();
+      if (!/<(?:!doctype|html|head|body|canvas|script|style|main|div|section|svg|button)\b/i.test(htmlSource)) {
+        return status("The replacement file does not look like a complete HTML game.", true);
+      }
+    }
+    if (!validCoverFile(replacementCover)) return;
+    if (replacementCover && removeCover) return status("Choose a new cover image or remove the current one, not both.", true);
+
+    const button = $("#pp-save-edit");
+    setBusy(button, true, "Saving…");
+    status("Saving your project changes…");
+    const uploadedPaths = [];
+    const update = { title, description, category, show_in_arcade: showInArcade };
+    let newGamePath = null;
+    let newCoverPath = null;
+
+    try {
+      if (replacementHtml) {
+        newGamePath = user.id + "/" + crypto.randomUUID() + ".html";
+        const { error } = await client.storage.from("pixelport-games")
+          .upload(newGamePath, replacementHtml, { contentType: "text/html", upsert: false });
+        if (error) throw error;
+        uploadedPaths.push(newGamePath);
+        update.storage_path = newGamePath;
+        update.file_size = replacementHtml.size;
+      }
+
+      if (replacementCover) {
+        newCoverPath = user.id + "/covers/" + crypto.randomUUID() + "." + imageFileExtension(replacementCover);
+        const { error } = await client.storage.from("pixelport-games")
+          .upload(newCoverPath, replacementCover, { contentType: replacementCover.type, cacheControl: "3600", upsert: false });
+        if (error) throw error;
+        uploadedPaths.push(newCoverPath);
+        update.cover_image_path = newCoverPath;
+      } else if (removeCover) {
+        update.cover_image_path = null;
+      }
+
+      const { error: updateError } = await client.from("community_games")
+        .update(update)
+        .eq("id", game.id)
+        .eq("creator_id", user.id);
+      if (updateError) throw updateError;
+
+      const oldPaths = [];
+      if (newGamePath && game.storage_path) oldPaths.push(game.storage_path);
+      if ((newCoverPath || removeCover) && game.cover_image_path) oldPaths.push(game.cover_image_path);
+      if (oldPaths.length) {
+        const { error: cleanupError } = await client.storage.from("pixelport-games").remove(oldPaths);
+        if (cleanupError) status("Changes saved, but an old file could not be cleaned up: " + cleanupError.message, true);
+      }
+
+      closeGameEditor();
+      status("Project updated successfully.");
+      await loadGames();
+    } catch (error) {
+      if (uploadedPaths.length) {
+        const { error: cleanupError } = await client.storage.from("pixelport-games").remove(uploadedPaths);
+        if (cleanupError) status("Save failed and some temporary files could not be cleaned up: " + cleanupError.message, true);
+      }
+      status(error?.message || "Could not save project changes.", true);
     } finally {
       setBusy(button, false);
     }
@@ -518,9 +734,10 @@
 
     setBusy(button, true, "Deleting…");
     try {
+      const pathsToRemove = [game.storage_path, game.cover_image_path].filter(Boolean);
       const { error: fileError } = await client.storage
         .from("pixelport-games")
-        .remove([game.storage_path]);
+        .remove(pathsToRemove);
       if (fileError) throw fileError;
 
       const { error: rowError } = await client
@@ -542,7 +759,7 @@
   window.PixelPortCommunityPlay = async function (communityGameId) {
     if (!client) return status("The community service is unavailable. Refresh and try again.", true);
     const { data, error } = await client.from("community_games")
-      .select("id,creator_id,creator_name,title,description,category,storage_path,file_size,created_at,show_in_arcade")
+      .select("id,creator_id,creator_name,title,description,category,storage_path,file_size,created_at,show_in_arcade,cover_image_path")
       .eq("id", communityGameId)
       .maybeSingle();
     if (error) return status(error.message || "Could not load this community game.", true);
