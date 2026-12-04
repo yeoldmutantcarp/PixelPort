@@ -539,6 +539,18 @@
     }
   }
 
+  window.PixelPortCommunityPlay = async function (communityGameId) {
+    if (!client) return status("The community service is unavailable. Refresh and try again.", true);
+    const { data, error } = await client.from("community_games")
+      .select("id,creator_id,creator_name,title,description,category,storage_path,file_size,created_at,show_in_arcade")
+      .eq("id", communityGameId)
+      .maybeSingle();
+    if (error) return status(error.message || "Could not load this community game.", true);
+    if (!data || !data.show_in_arcade) return status("This game is no longer listed in the main arcade.", true);
+    $("#pp-community").classList.add("open");
+    await playGame(data);
+  };
+
   function start() {
     makeInterface();
     if (new URLSearchParams(window.location.search).has("communityGame")) {
