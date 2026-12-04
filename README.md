@@ -75,3 +75,5 @@ From this folder, run a local static server (for example, `python -m http.server
 ## Notes
 
 This project provides a client-side integration and Supabase schema. Supabase project creation, key configuration, GitHub repository creation, and enabling Pages are account-owner steps; they are not performed automatically by uploading this ZIP.
+
+<!-- Pages deployment trigger -->
