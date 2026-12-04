@@ -362,51 +362,27 @@
     await playGame(game);
   }
 
-  async function playGame(game) {
+  function playGame(game) {
     const frame = $("#pp-frame");
     const player = $("#pp-player");
-    const requestId = ++activePlayRequest;
     const { data, error } = client.storage.from("pixelport-games").getPublicUrl(game.storage_path);
     if (error || !data?.publicUrl) {
       status(error?.message || "Could not create a public game link.", true);
       return;
     }
 
-    player.classList.remove("pp-hidden");
+    const playUrl = new URL("https://yltaqocbbytoonjainwx.supabase.co/functions/v1/play-community-game");
+    playUrl.searchParams.set("path", game.storage_path);
+    activePlayRequest++;
     $("#pp-player-title").textContent = game.title;
-    frame.srcdoc = "<!doctype html><html><body style='font:16px system-ui;padding:24px'>Loading game…</body></html>";
+    frame.src = playUrl.href;
+    player.classList.remove("pp-hidden");
     player.scrollIntoView({ behavior: "smooth", block: "start" });
-    status("Loading " + game.title + "…");
-
-    try {
-      // Fetch and assign srcdoc so the browser parses the object as HTML even
-      // if the storage response has an incorrect text/plain content-type.
-      const response = await fetch(data.publicUrl, { cache: "no-store" });
-      if (!response.ok) throw new Error("The public game file could not be downloaded (HTTP " + response.status + ").");
-      const source = await response.text();
-      if (!source.trim()) throw new Error("This game file is empty.");
-      if (!/<(?:!doctype|html|head|body|canvas|script|style|main|div|section|svg|button)\b/i.test(source)) {
-        throw new Error("This file does not look like a playable HTML page. Upload a complete .html game containing HTML markup, not a plain text code listing.");
-      }
-
-      const baseTag = "<base href='" + escapeAttribute(data.publicUrl) + "'>";
-      let documentHtml = source;
-      if (/<head\b[^>]*>/i.test(documentHtml)) {
-        documentHtml = documentHtml.replace(/<head\b[^>]*>/i, match => match + baseTag);
-      } else if (/<html\b[^>]*>/i.test(documentHtml)) {
-        documentHtml = documentHtml.replace(/<html\b[^>]*>/i, match => match + "<head><meta charset='utf-8'>" + baseTag + "</head>");
-      } else {
-        documentHtml = "<!doctype html><html><head><meta charset='utf-8'>" + baseTag + "</head><body>" + documentHtml + "</body></html>";
-      }
-
-      if (requestId !== activePlayRequest) return;
-      frame.srcdoc = documentHtml;
-      status("Now playing: " + game.title + ". This game is publicly available from the community gallery.");
-    } catch (error) {
-      if (requestId !== activePlayRequest) return;
-      frame.srcdoc = "";
-      status(error?.message || "Could not load this game. Please try again.", true);
-    }
+    status("Opening " + game.title + "…");
+    frame.onload = () => {
+      status("Now playing: " + game.title + ". The public game page is being served as HTML.");
+    };
+    frame.onerror = () => status("This game could not be loaded. Check that its upload is a complete HTML game.", true);
   }
 
   async function shareGame(game) {
