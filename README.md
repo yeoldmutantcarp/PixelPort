@@ -10,6 +10,8 @@ PixelPort is a static HTML5 arcade designed to be published on GitHub Pages. The
 - `community.js` / `community.css` — account, upload, gallery and sandboxed game-player features
 - `supabase-config.js` — the public Supabase project URL and anon/publishable key (fill in your project values)
 - `supabase-setup.sql` — creates the tables, Row Level Security policies and upload bucket
+- `admin.html` / `admin.js` / `admin.css` — private owner-only administration dashboard
+- `supabase-admin-dashboard.sql` — owner-only database and Storage permissions for the admin dashboard
 - `.github/workflows/pages.yml` — deploys the repository to GitHub Pages on every push to `main`
 
 ## 1. Create the Supabase backend
@@ -17,8 +19,9 @@ PixelPort is a static HTML5 arcade designed to be published on GitHub Pages. The
 1. Create a project at [Supabase](https://supabase.com/).
 2. Open **SQL Editor** in that project.
 3. Open `supabase-setup.sql` from this repository, copy the entire file, paste it into the SQL Editor and run it.
-4. Open **Project Settings → API**. Copy the **Project URL** and the **anon/public key** (or the newer publishable key).
-5. Edit `supabase-config.js` and replace the two placeholder values:
+4. After the base setup script succeeds, run `supabase-admin-dashboard.sql` in the same SQL Editor. It authorizes the PixelPort owner account for moderation actions and report review; Row Level Security denies those operations to everyone else.
+5. Open **Project Settings → API**. Copy the **Project URL** and the **anon/public key** (or the newer publishable key).
+6. Edit `supabase-config.js` and replace the two placeholder values:
 
 ```js
 window.PIXELPORT_SUPABASE_CONFIG = {
@@ -56,12 +59,19 @@ Every new push to `main` will publish an updated version.
 - Players can create an account with a display name, email and password, then sign in.
 - Signed-in players can upload `.html` games up to **2 MB** with a title, description and category.
 - Uploaded games become public in the gallery as soon as the upload and database record both succeed.
-- Players can delete their own uploads. Other players can report a game; review reports in the `community_game_reports` table in the Supabase dashboard.
+- Players can edit or delete their own uploads. Other players can report a game. The owner can review and dismiss reports in the private admin dashboard.
 - Public HTML is untrusted user content. PixelPort runs it inside a sandboxed iframe with scripts enabled but without same-origin access, forms, popups or top-level navigation. The game cannot read the PixelPort page's DOM or its Supabase login session.
 
 The uploaded HTML files are public by design. Do not upload private data, passwords, keys, or personal information.
 
-## 5. Test locally
+## 5. Owner admin dashboard
+
+- Open `https://YOUR-USERNAME.github.io/YOUR-REPOSITORY/admin.html` or use the **Admin dashboard** link shown in the Community Arcade account panel when signed in as the owner.
+- Sign in with the PixelPort owner account authorized by `supabase-admin-dashboard.sql`.
+- The dashboard shows project, creator, main-arcade and report totals; lets the owner search and filter projects; list or hide projects in the main arcade; permanently delete projects and their stored files; and dismiss player reports.
+- The owner UUID is checked in the browser only to decide which interface to show. Supabase Row Level Security independently enforces that identity for project updates/deletions, report access and Storage deletions. Never publish a Supabase secret or service-role key.
+
+## 6. Test locally
 
 From this folder, run a local static server (for example, `python -m http.server 8000`) and open `http://localhost:8000`. Do not open `index.html` as a `file://` URL because browser module imports and authentication redirects work more reliably from a local web server. Add the localhost URL to Supabase Auth Redirect URLs when testing sign-up.
 
