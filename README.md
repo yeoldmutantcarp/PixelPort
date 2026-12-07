@@ -9,8 +9,9 @@ PixelPort is a static HTML5 arcade designed to be published on GitHub Pages. The
 - `index.html` — the PixelPort arcade and the community section
 - `community.js` / `community.css` — account, upload, gallery and sandboxed game-player features
 - `supabase-config.js` — the public Supabase project URL and anon/publishable key (fill in your project values)
-- `supabase-setup.sql` — creates the tables, Row Level Security policies and upload bucket
-- `admin.html` / `admin.js` / `admin.css` — private owner-only administration dashboard
+- `supabase-setup.sql` — creates the tables, standard Row Level Security policies and upload bucket
+- `supabase-admin-dashboard.sql` — adds owner-only database and Storage permissions for the admin dashboard
+- `admin.html` — private owner-only administration dashboard (all HTML, CSS and JavaScript in one file)
 - `supabase-admin-dashboard.sql` — owner-only database and Storage permissions for the admin dashboard
 - `.github/workflows/pages.yml` — deploys the repository to GitHub Pages on every push to `main`
 
@@ -19,7 +20,7 @@ PixelPort is a static HTML5 arcade designed to be published on GitHub Pages. The
 1. Create a project at [Supabase](https://supabase.com/).
 2. Open **SQL Editor** in that project.
 3. Open `supabase-setup.sql` from this repository, copy the entire file, paste it into the SQL Editor and run it.
-4. After the base setup script succeeds, run `supabase-admin-dashboard.sql` in the same SQL Editor. It authorizes the PixelPort owner account for moderation actions and report review; Row Level Security denies those operations to everyone else.
+4. After the base setup script succeeds, run `supabase-admin-dashboard.sql` in the same SQL Editor. It authorizes the PixelPort owner account for moderation actions and report review; Row Level Security denies those operations to everyone else. This project has already had these policies applied.
 5. Open **Project Settings → API**. Copy the **Project URL** and the **anon/public key** (or the newer publishable key).
 6. Edit `supabase-config.js` and replace the two placeholder values:
 
