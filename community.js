@@ -17,6 +17,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const MAX_FILE_SIZE = 2 * 1024 * 1024;
   const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
+  const ADMIN_USER_ID = "d781af49-cead-4216-bb4b-4196be945808";
   const IMAGE_TYPES = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -41,6 +42,7 @@
       : "Sign in or create an account to publish games.";
     $("#pp-auth-form", app).classList.toggle("pp-hidden", !!user);
     $("#pp-signout", app).classList.toggle("pp-hidden", !user);
+    $("#pp-admin-link", app).classList.toggle("pp-hidden", user?.id !== ADMIN_USER_ID);
     $("#pp-upload-panel", app).classList.toggle("pp-hidden", !user);
   }
 
@@ -85,7 +87,10 @@
               <strong id="pp-auth-title">Player account</strong>
               <div class="pp-muted" id="pp-auth-info">Sign in or create an account to publish games.</div>
             </div>
-            <button id="pp-signout" class="pp-hidden" type="button">Sign out</button>
+            <div class="pp-account-actions">
+              <a id="pp-admin-link" class="pp-admin-link pp-hidden" href="./admin.html">⚙ Admin dashboard</a>
+              <button id="pp-signout" class="pp-hidden" type="button">Sign out</button>
+            </div>
           </div>
           <div id="pp-auth-form">
             <div class="pp-row">
