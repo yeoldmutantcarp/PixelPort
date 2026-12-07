@@ -14,8 +14,13 @@ create table if not exists public.community_games (
   category text not null default 'arcade' check (category in ('arcade','action','puzzle','strategy','casual','other')),
   storage_path text not null unique,
   file_size integer not null check (file_size > 0 and file_size <= 2097152),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  show_in_arcade boolean not null default true,
+  cover_image_path text
 );
+
+alter table public.community_games add column if not exists show_in_arcade boolean not null default true;
+alter table public.community_games add column if not exists cover_image_path text;
 
 create index if not exists community_games_created_at_idx
   on public.community_games (created_at desc);
@@ -57,7 +62,7 @@ grant insert, update, delete on public.community_games to authenticated;
 -- Public bucket: uploaded HTML files are intentionally downloadable so the
 -- gallery can run them. They are only executed inside a sandboxed iframe.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('pixelport-games', 'pixelport-games', true, 2097152, array['text/html','application/xhtml+xml'])
+values ('pixelport-games', 'pixelport-games', true, 2097152, array['text/html','application/xhtml+xml','image/png','image/jpeg','image/webp'])
 on conflict (id) do update set
   public = excluded.public,
   file_size_limit = excluded.file_size_limit,
