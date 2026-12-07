@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1018">
+<title>PixelPort Admin Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1018;--panel:#142333;--line:#2c4053;--text:#edf6f7;--muted:#91a6b2;--mint:#72e6c4;--gold:#e9c77a;--red:#ff9298;--mono:'Press Start 2P',monospace;--sans:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#1b3c49 0,transparent 48%),linear-gradient(145deg,#0a1018,#0d1621 52%,#0a111a);color:var(--text);font:14px/1.5 var(--sans)}.top{height:70px;padding:0 clamp(16px,5vw,64px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff18;background:#0b121bdd}.brand{display:flex;align-items:center;gap:12px;color:#eff8f7;text-decoration:none;font:10px var(--mono)}.mark{display:grid;place-items:center;width:38px;height:38px;background:linear-gradient(140deg,#a3f2d9,#39b596);color:#10251f;font:18px var(--mono)}.brand small{display:block;margin-top:6px;color:var(--mint);font:7px var(--mono)}.top-actions{display:flex;align-items:center;gap:12px}.top a.back{color:#a8bbc5;text-decoration:none;font-size:12px;font-weight:800}.wrap{position:relative;width:min(1180px,calc(100% - 32px));margin:0 auto;padding:44px 0 30px}.gate{width:min(470px,100%);margin:5vh auto;padding:32px;background:linear-gradient(145deg,#172838,#0f1a27);border:1px solid #446075;box-shadow:0 24px 70px #0008;position:relative}.gate:before,.panel:before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--mint),transparent)}.eyebrow{font:8px var(--mono);letter-spacing:1px;color:var(--mint)}h1{font:clamp(24px,4vw,36px)/1.35 var(--mono);letter-spacing:-1px;margin:17px 0 10px}h1 span{color:var(--mint)}.intro{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 22px}.gate label{display:block;margin:13px 0 6px;color:#b6c8d1;font-size:11px;font-weight:800}.gate input,.toolbar input,.toolbar select{height:43px;width:100%;padding:0 12px;border:1px solid #344b5d;border-radius:5px;background:#09131e;color:#eff8fa;font:13px var(--sans);outline:none}.gate input:focus,.toolbar input:focus,.toolbar select:focus{border-color:var(--mint);box-shadow:0 0 0 3px #72e6c41b}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:37px;padding:0 13px;border:1px solid #435c70;border-radius:5px;background:#172a3b;color:#e4eff1;font:800 11px var(--sans);cursor:pointer;text-decoration:none;transition:.16s}.btn:hover{border-color:var(--mint);color:var(--mint);transform:translateY(-1px)}.primary{background:linear-gradient(125deg,#8af0d3,#42c9a8);border-color:transparent;color:#09231c}.primary:hover{color:#071e18;filter:brightness(1.07)}.danger{border-color:#7a414c;background:#311d27;color:#ffb5b8}.full{width:100%;height:45px;margin-top:18px}.msg{min-height:20px;margin-top:13px;color:var(--mint);font-size:12px}.msg.error{color:var(--red)}.security{border-top:1px solid #ffffff18;margin-top:20px;padding-top:14px;color:#8198a5;font-size:10px}.denied{border-color:#8a4b59}.denied h1 span{color:var(--red)}.dashboard-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:24px}.dashboard-head h1{margin:12px 0 7px}.dashboard-head .intro{margin:0}.owner{padding:9px 13px;border:1px solid #31475a;background:#111e2b;border-radius:6px;color:#9eb1ba;font-size:11px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}.stat,.panel{position:relative;background:linear-gradient(145deg,#162839,#101b28);border:1px solid #2b4154}.stat{padding:17px;min-height:115px;overflow:hidden}.stat-label{font:7px var(--mono);color:#91a8b3}.stat-value{font:clamp(24px,3vw,35px) var(--mono);color:var(--mint);margin:15px 0 5px}.stat-foot{color:#718794;font-size:10px}.stat-alert .stat-value{color:var(--gold)}.panel{padding:22px;margin:16px 0;box-shadow:0 15px 40px #0003}.section{display:flex;justify-content:space-between;align-items:flex-start;gap:15px}.section h2{font:17px var(--mono);margin:9px 0 6px}.section p{font-size:11px;color:#8fa6b1;margin:0}.toolbar{display:flex;gap:10px;margin:18px 0 14px}.search{position:relative;flex:1}.search span{position:absolute;left:13px;top:8px;color:var(--mint);font-size:20px}.search input{padding-left:40px}.toolbar select{width:170px}.list{display:grid;gap:10px}.project{display:grid;grid-template-columns:100px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px;border:1px solid #293f51;background:#101d2b}.cover{width:100px;height:64px;object-fit:cover;border:1px solid #395366;background:linear-gradient(135deg,#254c5c,#101d2c)}.no-cover{display:grid;place-items:center;color:var(--mint);font:7px var(--mono);text-align:center;padding:6px}.project-main{min-width:0}.titleline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.project strong{font-size:13px}.tag,.state,.count{padding:4px 7px;border:1px solid #3a566a;color:#9db4be;font:7px var(--mono);text-transform:uppercase}.listed{color:var(--mint);border-color:#3b967d80;background:#153c35}.unlisted{color:var(--gold);border-color:#8e754d80;background:#322b1b}.desc{color:#8da2ad;font-size:10px;margin:6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta{color:#69818d;font-size:9px}.actions{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}.actions .btn{font-size:9px;min-height:34px;padding:0 10px}.report{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:13px;border:1px solid #5d4d32;background:linear-gradient(100deg,#292419,#171e27)}.reason{color:#f1d28b;font-weight:850;font-size:12px}.report-meta{font-size:10px;color:#9b988d;margin-top:5px}.count{color:var(--gold);border-color:#8a7048}.empty{padding:27px;text-align:center;color:#859ba7;border:1px dashed #344c5e;font-size:12px}.footer{display:flex;justify-content:space-between;gap:12px;padding:22px 3px;color:#647b87;font:7px var(--mono);letter-spacing:.7px}.hidden{display:none!important}button:disabled{opacity:.55;cursor:wait;transform:none!important}@media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.dashboard-head{align-items:flex-start;flex-direction:column}}@media(max-width:620px){.top{height:62px;padding:0 13px}.brand{font-size:8px}.brand small{font-size:6px}.top a.back{font-size:10px}.wrap{width:calc(100% - 22px);padding-top:24px}.gate{padding:23px 18px;margin-top:3vh}.panel{padding:15px 11px}.section h2{font-size:14px}.section .btn{font-size:9px;padding:0 9px}.toolbar{flex-direction:column}.toolbar select{width:100%}.project{grid-template-columns:74px minmax(0,1fr);gap:10px}.cover{width:74px;height:56px}.actions{grid-column:1/-1;justify-content:flex-start}.actions .btn{flex:1}.desc{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.report{align-items:flex-start;flex-direction:column}.report .btn{width:100%}.footer{font-size:6px}}
+</style>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="./"><span class="mark">P</span><span>PIXELPORT <small>CONTROL ROOM</small></span></a>
+<div class="top-actions"><a class="back" href="./">← Back to arcade</a><button id="signout" class="btn hidden" type="button">Sign out</button></div>
+</header>
+<main class="wrap">
+<section id="gate" class="gate">
+<div class="eyebrow">● OWNER ACCESS ONLY</div><h1>Admin <span>Console</span></h1>
+<p class="intro">Sign in with the PixelPort owner account to manage the public arcade.</p>
+<form id="login">
+<label for="email">Email address</label><input id="email" type="email" autocomplete="username" required placeholder="Owner email">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="Account password">
+<button class="btn primary full" type="submit">Unlock dashboard ↗</button>
+</form>
+<div id="gate-msg" class="msg" role="status" aria-live="polite"></div>
+<div class="security">🔒 Supabase security policies enforce access to admin actions.</div>
+</section>
+<section id="denied" class="gate denied hidden">
+<div class="eyebrow" style="color:var(--red)">● ACCESS DENIED</div><h1>This account <span>isn't allowed.</span></h1>
+<p class="intro">This signed-in account is not the PixelPort owner account. Admin data and controls are unavailable.</p>
+<button id="denied-signout" class="btn primary" type="button">Sign out</button><div id="denied-msg" class="msg"></div>
+</section>
+<section id="dashboard" class="hidden">
+<div class="dashboard-head"><div><div class="eyebrow">● PRIVATE OWNER WORKSPACE</div><h1>Admin <span>Dashboard</span></h1><p class="intro">Manage published projects and community reports across PixelPort.</p></div><div id="owner" class="owner">Owner account</div></div>
+<div id="dash-msg" class="msg" role="status" aria-live="polite"></div>
+<div class="stats">
+<div class="stat"><div class="stat-label">PUBLISHED PROJECTS</div><div id="stat-projects" class="stat-value">—</div><div class="stat-foot">Community uploads</div></div>
+<div class="stat"><div class="stat-label">CREATORS</div><div id="stat-creators" class="stat-value">—</div><div class="stat-foot">Unique accounts</div></div>
+<div class="stat"><div class="stat-label">IN MAIN ARCADE</div><div id="stat-listed" class="stat-value">—</div><div class="stat-foot">Searchable game cards</div></div>
+<div class="stat stat-alert"><div class="stat-label">OPEN REPORTS</div><div id="stat-reports" class="stat-value">—</div><div class="stat-foot">Player reports</div></div>
+</div>
+<section class="panel">
+<div class="section"><div><div class="eyebrow">CATALOGUE MANAGEMENT</div><h2>Published projects</h2><p>Hide projects from the main arcade or permanently remove them.</p></div><button id="refresh" class="btn" type="button">↻ Refresh</button></div>
+<div class="toolbar"><div class="search"><span>⌕</span><input id="search" type="search" placeholder="Search title, description or creator…" aria-label="Search projects"></div><select id="category" aria-label="Filter category"><option value="all">All categories</option><option value="arcade">Arcade</option><option value="action">Action</option><option value="puzzle">Puzzle</option><option value="strategy">Strategy</option><option value="casual">Casual</option><option value="other">Other</option></select></div>
+<div id="projects" class="list"><div class="empty">Loading projects…</div></div>
+</section>
+<section class="panel">
+<div class="section"><div><div class="eyebrow">COMMUNITY SAFETY</div><h2>Player reports</h2><p>Review reports and dismiss them once handled.</p></div><span id="report-count" class="count">0 REPORTS</span></div>
+<div id="reports" class="list"><div class="empty">Loading reports…</div></div>
+</section>
+<footer class="footer"><span>PIXELPORT ADMIN CONSOLE</span><span>OWNER-PROTECTED · PRIVATE</span></footer>
+</section>
+</main>
+<script src="./supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+"use strict";
+const ADMIN_ID="d781af49-cead-4216-bb4b-4196be945808",cfg=window.PIXELPORT_SUPABASE_CONFIG||{},$=s=>document.querySelector(s);
+let client=null,user=null,games=[],reports=[],busy=false,subscription=null;
+const gate=$("#gate"),denied=$("#denied"),dashboard=$("#dashboard"),gateMsg=$("#gate-msg"),dashMsg=$("#dash-msg");
+function message(node,value,error){node.textContent=value||"";node.classList.toggle("error",!!error)}
+function showState(){
+ const admin=!!user&&user.id===ADMIN_ID;
+ gate.classList.toggle("hidden",!!user);
+ denied.classList.toggle("hidden",!user||admin);
+ dashboard.classList.toggle("hidden",!admin);
+ $("#signout").classList.toggle("hidden",!user);
+ if(admin)$("#owner").textContent=user.email||"Owner account";
+}
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
+function date(v){const d=new Date(v);return isNaN(d.getTime())?"Unknown date":d.toLocaleDateString()}
+function bytes(v){v=Number(v)||0;return v<1048576?(v/1024).toFixed(1)+" KB":(v/1048576).toFixed(2)+" MB"}
+function cover(path){return path?client.storage.from("pixelport-games").getPublicUrl(path).data.publicUrl:""}
+function stats(){
+ $("#stat-projects").textContent=games.length;
+ $("#stat-creators").textContent=new Set(games.map(g=>g.creator_id)).size;
+ $("#stat-listed").textContent=games.filter(g=>g.show_in_arcade).length;
+ $("#stat-reports").textContent=reports.length;
+ $("#report-count").textContent=reports.length+" REPORT"+(reports.length===1?"":"S");
+}
+function renderProjects(){
+ const list=$("#projects"),q=$("#search").value.trim().toLowerCase(),cat=$("#category").value;
+ const filtered=games.filter(g=>(cat==="all"||g.category===cat)&&[g.title,g.description,g.creator_name].join(" ").toLowerCase().includes(q));
+ list.replaceChildren();
+ if(!filtered.length){list.append(el("div","empty",games.length?"No projects match your filters.":"No community projects published yet."));return}
+ filtered.forEach(g=>{
+  const row=el("article","project"),url=cover(g.cover_image_path);
+  if(url){const img=el("img","cover");img.src=url;img.alt=g.title+" cover";img.loading="lazy";img.onerror=()=>img.replaceWith(el("div","cover no-cover","NO COVER"));row.append(img)}
+  else row.append(el("div","cover no-cover","NO COVER"));
+  const main=el("div","project-main"),line=el("div","titleline");
+  line.append(el("strong","",g.title||"Untitled project"),el("span","tag",g.category||"other"),el("span","state "+(g.show_in_arcade?"listed":"unlisted"),g.show_in_arcade?"Main arcade":"Community only"));
+  main.append(line,el("div","desc",g.description||"No description provided."),el("div","meta","BY "+(g.creator_name||"PLAYER")+" · "+date(g.created_at)+" · "+bytes(g.file_size)));
+  const actions=el("div","actions"),visibility=el("button","btn",g.show_in_arcade?"Hide from arcade":"List in arcade");
+  visibility.type="button";visibility.addEventListener("click",()=>toggleVisibility(g,visibility));
+  const remove=el("button","btn danger","Delete project");remove.type="button";remove.addEventListener("click",()=>deleteProject(g,remove));
+  actions.append(visibility,remove);row.append(main,actions);list.append(row);
+ });
+}
+function reason(v){return ({inappropriate_or_broken:"Inappropriate content or broken game",copyright_concern:"Copyright concern",other:"Other concern"})[v]||"Community report"}
+function renderReports(){
+ const list=$("#reports");list.replaceChildren();
+ if(!reports.length){list.append(el("div","empty","No open player reports."));return}
+ reports.forEach(r=>{
+  const row=el("article","report"),copy=el("div","report-copy"),game=games.find(g=>g.id===r.game_id);
+  copy.append(el("div","reason",reason(r.reason)),el("div","report-meta",(game?game.title:"Project unavailable")+" · "+date(r.created_at)+" · ID "+r.id.slice(0,8)));
+  const btn=el("button","btn","Dismiss report");btn.type="button";btn.addEventListener("click",()=>dismiss(r,btn));row.append(copy,btn);list.append(row);
+ });
+}
+function render(){stats();renderProjects();renderReports()}
+async function load(){
+ if(!user||user.id!==ADMIN_ID||busy)return;
+ busy=true;const btn=$("#refresh");btn.disabled=true;btn.textContent="Loading…";message(dashMsg,"Loading arcade data…");
+ try{
+  const results=await Promise.all([
+   client.from("community_games").select("id,creator_id,creator_name,title,description,category,storage_path,file_size,created_at,show_in_arcade,cover_image_path").order("created_at",{ascending:false}).limit(500),
+   client.from("community_game_reports").select("id,game_id,reporter_id,reason,created_at").order("created_at",{ascending:false}).limit(200)
+  ]);
+  if(results[0].error)throw results[0].error;if(results[1].error)throw results[1].error;
+  games=results[0].data||[];reports=results[1].data||[];render();message(dashMsg,"Updated "+new Date().toLocaleTimeString()+".");
+ }catch(e){message(dashMsg,e.message||"Could not load admin data.",true)}
+ finally{busy=false;btn.disabled=false;btn.textContent="↻ Refresh"}
+}
+async function toggleVisibility(g,btn){
+ if(user?.id!==ADMIN_ID)return;btn.disabled=true;
+ try{const next=!g.show_in_arcade;const {data,error}=await client.from("community_games").update({show_in_arcade:next}).eq("id",g.id).select("id").maybeSingle();if(error)throw error;if(!data)throw new Error("The project update was not confirmed.");message(dashMsg,next?"Project listed in the main arcade.":"Project hidden from the main arcade.");await load()}
+ catch(e){message(dashMsg,e.message||"Could not update project.",true);btn.disabled=false}
+}
+async function deleteProject(g,btn){
+ if(user?.id!==ADMIN_ID||!confirm("Permanently delete “"+g.title+"” from PixelPort? Its HTML, cover image and reports will also be removed."))return;
+ btn.disabled=true;btn.textContent="Deleting…";
+ try{const paths=[g.storage_path,g.cover_image_path].filter(Boolean);if(paths.length){const {error}=await client.storage.from("pixelport-games").remove(paths);if(error)throw error}
+ const {data,error}=await client.from("community_games").delete().eq("id",g.id).select("id");if(error)throw error;if(!data?.length)throw new Error("Database did not confirm deletion.");message(dashMsg,"Project deleted.");await load()}
+ catch(e){message(dashMsg,e.message||"Could not delete project.",true);btn.disabled=false;btn.textContent="Delete project"}
+}
+async function dismiss(r,btn){
+ if(user?.id!==ADMIN_ID)return;btn.disabled=true;
+ try{const {data,error}=await client.from("community_game_reports").delete().eq("id",r.id).select("id");if(error)throw error;if(!data?.length)throw new Error("Report was not dismissed.");message(dashMsg,"Report dismissed.");await load()}
+ catch(e){message(dashMsg,e.message||"Could not dismiss report.",true);btn.disabled=false}
+}
+async function signOut(){const {error}=await client.auth.signOut();if(error)message(user?.id===ADMIN_ID?dashMsg:$("#denied-msg"),error.message,true)}
+async function login(ev){
+ ev.preventDefault();const button=$("#login button");button.disabled=true;message(gateMsg,"Checking account…");
+ try{const {data,error}=await client.auth.signInWithPassword({email:$("#email").value.trim(),password:$("#password").value});if(error)throw error;user=data.user;showState();if(user.id!==ADMIN_ID)message($("#denied-msg"),"This account is not authorised for the PixelPort admin dashboard.",true);else{$("#password").value="";await load()}}
+ catch(e){message(gateMsg,e.message||"Sign-in failed.",true)}finally{button.disabled=false}
+}
+function start(){
+ if(!window.supabase?.createClient||!cfg.url||!cfg.anonKey){message(gateMsg,"PixelPort account service is unavailable.",true);$("#login button").disabled=true;return}
+ client=window.supabase.createClient(cfg.url,cfg.anonKey);
+ $("#login").addEventListener("submit",login);$("#signout").addEventListener("click",signOut);$("#denied-signout").addEventListener("click",signOut);$("#refresh").addEventListener("click",load);$("#search").addEventListener("input",renderProjects);$("#category").addEventListener("change",renderProjects);
+ subscription=client.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;showState();if(user?.id===ADMIN_ID)setTimeout(load,0);else{games=[];reports=[]}});
+ client.auth.getSession().then(({data,error})=>{if(error)message(gateMsg,error.message,true);user=data?.session?.user||null;showState();if(user?.id===ADMIN_ID)load();else if(user)message($("#denied-msg"),"This account is not authorised for the PixelPort admin dashboard.",true)}).catch(e=>message(gateMsg,e.message||"Could not restore sign-in session.",true));
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+window.addEventListener("beforeunload",()=>subscription?.data?.subscription?.unsubscribe?.());
+})();
+</script>
+</body>
+</html>
