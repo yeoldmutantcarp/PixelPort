@@ -26,6 +26,8 @@ jobs:
           test -s community.js
           test -s community.css
           test -s supabase-config.js
+          test -s admin.html
+          test -s supabase-admin-dashboard.sql
       - name: Upload site files
         uses: actions/upload-pages-artifact@v3
         with:
